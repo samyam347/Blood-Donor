@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LifePulse | Emergency Blood Donor Network</title>
+  <link rel="stylesheet" href="style.css" />
+  
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+</head>
+<body>
+
+  
+  <header class="navbar">
+    <div class="logo">
+      <i class="fa-solid fa-heart-pulse"></i>
+      <span>LifePulse <strong>Network</strong></span>
+    </div>
+    <div class="nav-actions">
+      <button id="locateBtn" class="btn btn-outline">
+        <i class="fa-solid fa-location-crosshairs"></i> Use My Location
+      </button>
+      <button id="openBroadcastModal" class="btn btn-emergency">
+        <i class="fa-solid fa-tower-broadcast"></i> Emergency Broadcast
+      </button>
+      <button id="openRegisterModal" class="btn btn-primary">
+        <i class="fa-solid fa-user-plus"></i> Register as Donor
+      </button>
+    </div>
+  </header>
+
+ 
+  <section id="emergencyBanner" class="emergency-banner hidden">
+    <div class="banner-content">
+      <span class="pulse-dot"></span>
+      <p id="bannerText">CRITICAL ALERT: O- Blood needed urgently at City General Hospital (1.4 km away).</p>
+    </div>
+    <button id="closeBanner" class="close-banner">&times;</button>
+  </section>
+
+  
+  <main class="dashboard">
+    
+    <aside class="sidebar">
+      <div class="filter-panel">
+        <h2>Find Verified Donors</h2>
+        <div class="filter-grid">
+          <div class="form-group">
+            <label for="bloodFilter">Blood Group</label>
+            <select id="bloodFilter">
+              <option value="ALL">All Groups</option>
+              <option value="A+">A+</option>
+              <option value="A-">A-</option>
+              <option value="B+">B+</option>
+              <option value="B-">B-</option>
+              <option value="AB+">AB+</option>
+              <option value="AB-">AB-</option>
+              <option value="O+">O+</option>
+              <option value="O-">O-</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="statusFilter">Availability</label>
+            <select id="statusFilter">
+              <option value="ALL">All Statuses</option>
+              <option value="Available">Available Now</option>
+              <option value="Busy">Unavailable / Cooldown</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="urgencyFilter">Urgency Radius</label>
+            <select id="urgencyFilter">
+              <option value="100">Any Distance</option>
+              <option value="2">Critical (&lt; 2 km)</option>
+              <option value="5">Urgent (&lt; 5 km)</option>
+              <option value="15">Standard (&lt; 15 km)</option>
+            </select>
+          </div>
+        </div>
+        <div class="stats-bar">
+          <span id="donorCount">Showing 0 verified donors</span>
+          <label class="checkbox-label">
+            <input type="checkbox" id="verifiedOnly" checked /> Verified Only
+          </label>
+        </div>
+      </div>
+
+      
+      <div id="donorList" class="donor-list"></div>
+    </aside>
+
+   
+    <section class="map-container">
+      <div id="map"></div>
+      <div class="map-legend">
+        <div><span class="dot user-dot"></span> Your / Hospital Location</div>
+        <div><span class="dot avail-dot"></span> Available Donor</div>
+        <div><span class="dot busy-dot"></span> Unavailable Donor</div>
+      </div>
+    </section>
+  </main>
+
+  
+  <div id="broadcastModal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-triangle-exclamation"></i> Issue Emergency Blood Request</h3>
+        <button class="close-modal" data-close="broadcastModal">&times;</button>
+      </div>
+      <form id="broadcastForm">
+        <div class="form-group">
+          <label>Hospital / Patient Location Name</label>
+          <input type="text" id="reqHospital" placeholder="e.g., St. Mary's Trauma Center" required />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Required Blood Group</label>
+            <select id="reqBlood" required>
+              <option value="O-">O-</option>
+              <option value="O+">O+</option>
+              <option value="A+">A+</option>
+              <option value="A-">A-</option>
+              <option value="B+">B+</option>
+              <option value="B-">B-</option>
+              <option value="AB+">AB+</option>
+              <option value="AB-">AB-</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Urgency Level</label>
+            <select id="reqUrgency" required>
+              <option value="CRITICAL">Critical (Immediate)</option>
+              <option value="HIGH">High (Within 2 hrs)</option>
+              <option value="MODERATE">Moderate (Today)</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Contact Phone</label>
+          <input type="tel" id="reqPhone" placeholder="+1 555-0199" required />
+        </div>
+        <button type="submit" class="btn btn-emergency full-width">Dispatch Alert & Filter Matching Donors</button>
+      </form>
+    </div>
+  </div>
+
+  
+  <div id="registerModal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-hand-holding-medical"></i> Register as Verified Donor</h3>
+        <button class="close-modal" data-close="registerModal">&times;</button>
+      </div>
+      <form id="registerForm">
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" id="donorName" placeholder="Jane Doe" required />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Blood Group</label>
+            <select id="donorBlood" required>
+              <option value="A+">A+</option>
+              <option value="A-">A-</option>
+              <option value="B+">B+</option>
+              <option value="B-">B-</option>
+              <option value="AB+">AB+</option>
+              <option value="AB-">AB-</option>
+              <option value="O+">O+</option>
+              <option value="O-">O-</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Initial Status</label>
+            <select id="donorStatus">
+              <option value="Available">Available Now</option>
+              <option value="Busy">Unavailable</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Phone Number</label>
+          <input type="tel" id="donorPhone" placeholder="+1 555-0142" required />
+        </div>
+        <div class="form-group">
+          <label>Neighborhood / Landmark</label>
+          <input type="text" id="donorNeighborhood" placeholder="Downtown Medical District" required />
+        </div>
+        <button type="submit" class="btn btn-primary full-width">Save Donor Profile (Pinned Near Map Center)</button>
+      </form>
+    </div>
+  </div>
+
+ 
+  <div id="toast" class="toast hidden"></div>
+
+ 
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
